@@ -66,10 +66,7 @@ import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.os.StrictMode;
 import android.service.voice.IVoiceInteractionSession;
-import android.util.Singleton;
-
 import com.android.internal.app.IVoiceInteractor;
-
 import java.util.List;
 
 /**
