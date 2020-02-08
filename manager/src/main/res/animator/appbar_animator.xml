@@ -7,7 +7,7 @@
                 android:duration="@android:integer/config_mediumAnimTime"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="translationZ"
-                android:valueTo="@dimen/app_bar_elevation"
+                android:valueTo="4dp"
                 android:valueType="floatType" />
             <objectAnimator
                 android:duration="@android:integer/config_mediumAnimTime"
@@ -22,7 +22,7 @@
                 android:duration="@android:integer/config_mediumAnimTime"
                 android:interpolator="@android:interpolator/fast_out_slow_in"
                 android:propertyName="translationZ"
-                android:valueTo="0dp"
+                android:valueTo="4dp"
                 android:valueType="floatType" />
             <objectAnimator
                 android:duration="@android:integer/config_mediumAnimTime"

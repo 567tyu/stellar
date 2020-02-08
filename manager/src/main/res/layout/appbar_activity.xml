@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<rikka.material.widget.FitsSystemWindowsFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true">
+    android:fitsSystemWindows="false"
+    app:consumeSystemWindowsInsets="start|end"
+    app:fitSystemWindowsInsets="start|end"
+    app:edgeToEdge="true">
 
-    <include layout="@layout/appbar"/>
+    <include layout="@layout/appbar" />
 
-</rikka.material.widget.FitsSystemWindowsFrameLayout>
+</FrameLayout>
 
