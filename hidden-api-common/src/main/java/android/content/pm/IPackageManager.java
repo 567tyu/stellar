@@ -25,6 +25,15 @@ public interface IPackageManager extends IInterface {
     String[] getPackagesForUid(int uid)
             throws RemoteException;
 
+    ParceledListSlice getInstalledPackages(int flags, int userId)
+            throws RemoteException;
+
+    ParceledListSlice getInstalledApplications(int flags, int userId)
+            throws RemoteException;
+
+    int getUidForSharedUser(String sharedUserName)
+            throws RemoteException;
+
     void grantRuntimePermission(String packageName, String permissionName, int userId)
             throws RemoteException;
 
@@ -42,15 +51,6 @@ public interface IPackageManager extends IInterface {
             throws RemoteException;
 
     int checkPermission(String permName, String pkgName, int userId)
-            throws RemoteException;
-
-    ParceledListSlice getInstalledPackages(int flags, int userId)
-            throws RemoteException;
-
-    ParceledListSlice getInstalledApplications(int flags, int userId)
-            throws RemoteException;
-
-    int getUidForSharedUser(String sharedUserName)
             throws RemoteException;
 
     int checkUidPermission(String permName, int uid)
