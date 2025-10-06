@@ -6,6 +6,6 @@ import android.content.Intent
 
 class BootRestoreReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        BootCompleteReceiver.showStartupNotification(context)
+        StartShizukuIntentHandler.showStartupNotification(context)
     }
 }
