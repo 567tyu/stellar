@@ -28,13 +28,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,9 +43,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AdminPanelSettings
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Code
-import androidx.compose.material.icons.rounded.Coffee
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Numbers
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -63,13 +63,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.shizuku.manager.ui.component.StellarAppBar
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -85,6 +95,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -102,6 +113,8 @@ import moe.shizuku.manager.Manifest
 import moe.shizuku.manager.R
 import moe.shizuku.manager.ShizukuSettings
 import moe.shizuku.manager.adb.AdbRoot
+import moe.shizuku.manager.authorization.AuthorizationManager
+import moe.shizuku.manager.module.AdbModuleManager
 import moe.shizuku.manager.home.showAccessibilityDialog
 import moe.shizuku.manager.manage.Hiding
 import moe.shizuku.manager.manage.LabSwitch
@@ -131,7 +144,6 @@ import moe.shizuku.manager.ui.component.SegmentedColumn
 import moe.shizuku.manager.ui.theme.LocalAmoledTheme
 import moe.shizuku.manager.ui.component.SegmentedListItem
 import moe.shizuku.manager.ui.component.stripHtmlTags
-import moe.shizuku.manager.utils.CustomTabsHelper
 import moe.shizuku.manager.utils.EnvironmentUtils
 import moe.shizuku.manager.utils.PermissionOwnership
 import moe.shizuku.manager.utils.SelinuxMode
@@ -186,6 +198,9 @@ fun HomeScreen(bottomPadding: Dp) {
     var selinuxRes by remember { mutableStateOf<Int?>(null) }
     var seccompRes by remember { mutableStateOf<Int?>(null) }
     var diagnostics by remember { mutableStateOf("") }
+    // Counts shown on the KSU-style status row: apps holding the ADB grant, and installed modules.
+    var grantedCount by remember { mutableStateOf(0) }
+    var moduleCount by remember { mutableStateOf(0) }
     val startStatus by StartStatusReporter.status.collectAsState()
 
     // A wireless start with no pairing behind it fails at the handshake, and that failure is the
@@ -347,6 +362,13 @@ fun HomeScreen(bottomPadding: Dp) {
                 batteryIgnored = batteryIgnored,
                 rooted = rooted
             )
+            grantedCount = runCatching {
+                AuthorizationManager.getPackages(exclude = listOf(context.packageName))
+                    .count {
+                        AuthorizationManager.granted(it.packageName, it.applicationInfo?.uid ?: -1)
+                    }
+            }.getOrDefault(0)
+            moduleCount = runCatching { AdbModuleManager.list(context).size }.getOrDefault(0)
         }
     }
 
@@ -393,8 +415,15 @@ fun HomeScreen(bottomPadding: Dp) {
         }    }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text(stringResource(R.string.app_name)) },
+        StellarAppBar(
+            // Their top bar: the app's name, large and Black, the biggest text on the page.
+            title = {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Black
+                )
+            },
             windowInsets = watchTopAppBarInsets(),
         )
 
@@ -407,7 +436,7 @@ fun HomeScreen(bottomPadding: Dp) {
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding),
-                verticalArrangement = Arrangement.spacedBy(13.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
             // A warning about where Android says Shizuku's permission lives, and nothing more:
             // every part of the app works with it wrong, but other apps look Shizuku up by that
@@ -681,11 +710,79 @@ fun HomeScreen(bottomPadding: Dp) {
             }
 
             item {
-                StatusCard(
+                HomeStatusRow(
                     running = running,
-                    uid = uid,
-                    startMethodLabelRes = startMethodLabelRes(startMethod)
+                    grantedCount = grantedCount,
+                    moduleCount = moduleCount
                 )
+            }
+
+            if (running) {
+                item {
+                    HomeStatsRow(
+                        grantedCount = grantedCount,
+                        moduleCount = moduleCount
+                    )
+                }
+            }
+
+            item {
+                DebuggingActionButtons(
+                    wirelessDebugging = wirelessDebugging,
+                    wirelessSupported = wirelessSupported,
+                    onWirelessDebugging = {
+                        toggleSwitch(LabSwitch.WIRELESS_DEBUGGING, wirelessDebugging) {
+                            wirelessDebugging = it
+                        }
+                    }
+                )
+            }
+            item {
+                // Their spec sheets: the system facts in one sheet, the security state in
+                // another, each row a label on the left and a monospace value on the right.
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SpecSheet(
+                        rows = listOf(
+                            stringResource(R.string.home_device_manager_version) to BuildConfig.VERSION_NAME,
+                            stringResource(R.string.home_device_android_version) to androidVersion(),
+                            stringResource(R.string.home_device_kernel_version) to kernelVersion(),
+                            stringResource(R.string.home_device_model) to deviceModel(),
+                            stringResource(R.string.home_device_fingerprint) to (Build.FINGERPRINT ?: "-")
+                        )
+                    )
+                    SpecSheet(
+                        rows = listOf(
+                            stringResource(R.string.home_device_selinux) to (selinuxRes?.let { stringResource(it) } ?: "-"),
+                            stringResource(R.string.home_device_seccomp) to (seccompRes?.let { stringResource(it) } ?: "-")
+                        )
+                    )
+                }
+            }
+
+            if (diagnostics.isNotEmpty()) {
+                item {
+                    // Last of the state, after the device rows: the status card is the
+                    // glance, this is the whole answer, and it is the one place that puts it
+                    // on the clipboard. Whoever needs it has already scrolled this far.
+                    DiagnosticsCard(
+                        text = diagnostics,
+                        onCopy = {
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                as ClipboardManager
+                            clipboard.setPrimaryClip(
+                                ClipData.newPlainText(
+                                    context.getString(R.string.diagnostics_title),
+                                    diagnostics
+                                )
+                            )
+                            Toast.makeText(
+                                context,
+                                R.string.diagnostics_copied,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    )
+                }
             }
 
             item {
@@ -719,29 +816,7 @@ fun HomeScreen(bottomPadding: Dp) {
                     }
                 )
             }
-            item {
-                // The three debugging switches, under the server's own, because they are what
-                // starting needs and what a person turns off when they are done. Blue is on and
-                // the quiet surface is off, the same blue the Restart button uses for "this does
-                // something": no new colour role. The icons name each switch without colour.
-                DebuggingActionButtons(
-                    devOptions = devOptions,
-                    usbDebugging = usbDebugging,
-                    wirelessDebugging = wirelessDebugging,
-                    onDevOptions = {
-                        toggleSwitch(LabSwitch.DEVELOPER_OPTIONS, devOptions) { devOptions = it }
-                    },
-                    onUsbDebugging = {
-                        toggleSwitch(LabSwitch.USB_DEBUGGING, usbDebugging) { usbDebugging = it }
-                    },
-                    wirelessSupported = wirelessSupported,
-                    onWirelessDebugging = {
-                        toggleSwitch(LabSwitch.WIRELESS_DEBUGGING, wirelessDebugging) {
-                            wirelessDebugging = it
-                        }
-                    }
-                )
-            }
+
             item {
                 // The ways to start, as cards rather than rows: each one is a decision with
                 // a reason attached, so it gets an icon to be recognised by and a body that
@@ -883,98 +958,6 @@ fun HomeScreen(bottomPadding: Dp) {
                     }
                 }
             }
-            item {
-                SegmentedColumn(modifier = Modifier.fillMaxWidth()) {
-                    // Same rows KernelSU's manager shows, so the device is described the
-                    // same way in both apps.
-                    item {
-                        SegmentedListItem(
-                            headlineContent = { Text(stringResource(R.string.home_device_manager_version)) },
-                            supportingContent = { Text(BuildConfig.VERSION_NAME) }
-                        )
-                    }
-                    item {
-                        SegmentedListItem(
-                            headlineContent = { Text(stringResource(R.string.home_device_android_version)) },
-                            supportingContent = { Text(androidVersion()) }
-                        )
-                    }
-                    item {
-                        SegmentedListItem(
-                            headlineContent = { Text(stringResource(R.string.home_device_kernel_version)) },
-                            supportingContent = { Text(kernelVersion()) }
-                        )
-                    }
-                    item {
-                        SegmentedListItem(
-                            headlineContent = { Text(stringResource(R.string.home_device_model)) },
-                            supportingContent = { Text(deviceModel()) }
-                        )
-                    }
-                    item {
-                        SegmentedListItem(
-                            headlineContent = { Text(stringResource(R.string.home_device_fingerprint)) },
-                            supportingContent = { Text(Build.FINGERPRINT ?: "-") }
-                        )
-                    }
-                    item {
-                        SegmentedListItem(
-                            headlineContent = { Text(stringResource(R.string.home_device_selinux)) },
-                            supportingContent = { Text(selinuxRes?.let { stringResource(it) } ?: "-") }
-                        )
-                    }
-                    item {
-                        SegmentedListItem(
-                            headlineContent = { Text(stringResource(R.string.home_device_seccomp)) },
-                            supportingContent = { Text(seccompRes?.let { stringResource(it) } ?: "-") }
-                        )
-                    }
-                }
-            }
-
-            if (diagnostics.isNotEmpty()) {
-                item {
-                    // Last of the state, after the device rows: the status card is the
-                    // glance, this is the whole answer, and it is the one place that puts it
-                    // on the clipboard. Whoever needs it has already scrolled this far.
-                    DiagnosticsCard(
-                        text = diagnostics,
-                        onCopy = {
-                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE)
-                                as ClipboardManager
-                            clipboard.setPrimaryClip(
-                                ClipData.newPlainText(
-                                    context.getString(R.string.diagnostics_title),
-                                    diagnostics
-                                )
-                            )
-                            Toast.makeText(
-                                context,
-                                R.string.diagnostics_copied,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    )
-                }
-            }
-
-            item {
-                // The other half of the About row in Settings, and at the end of the page
-                // rather than the top: nobody opens this app to be asked, and the person who
-                // has scrolled past the device details is the one who has got something out
-                // of it. Same page, same way of opening it.
-                ExpressiveCard(
-                    icon = Icons.Rounded.Coffee,
-                    title = stringResource(R.string.settings_support_coffee),
-                    body = stringResource(R.string.home_support_body),
-                    onClick = {
-                        CustomTabsHelper.launchUrlOrCopy(
-                            context,
-                            context.getString(R.string.buymeacoffee_url)
-                        )
-                    }
-                )
-            }
             }
 
             ScrollToTopButton(
@@ -1007,21 +990,199 @@ fun HomeScreen(bottomPadding: Dp) {
     }
 }
 
+/**
+ * The KSU-style status row. While the service is up, a green working card sits beside a column
+ * of two count cards (granted apps, installed modules). When it is down the row collapses to the
+ * neutral stopped summary card, the way the inactive KSU home shows only a warning and info.
+ */
+/**
+ * Their hero card: one full-width surface carrying the transport tag and the state in
+ * display type, with the version underneath. Nothing sits beside it - the counts moved
+ * to their own row in [HomeStatsRow], which is how their home reads top to bottom.
+ */
 @Composable
-private fun StatusCard(
+private fun HomeStatusRow(
     running: Boolean,
-    uid: Int,
-    @StringRes startMethodLabelRes: Int
+    grantedCount: Int,
+    moduleCount: Int
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        StatusSummaryCard(running)
-        StatusFactsCard(
-            running = running,
-            uid = uid,
-            startMethodLabelRes = startMethodLabelRes
+    if (!running) {
+        StatusSummaryCard(false)
+        return
+    }
+
+    val container = MaterialTheme.colorScheme.primary
+    val content = MaterialTheme.colorScheme.onPrimary
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = container,
+        contentColor = content
+    ) {
+        // Their card is decorated with three faint concentric rings in the corner, drawn
+        // rather than drawn as images so the colour follows the theme.
+        Box(modifier = Modifier.drawBehind { drawStatusRings(content.copy(alpha = 0.18f)) }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 188.dp)
+                    .padding(22.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatusTag(
+                        label = stringResource(R.string.home_transport_adb),
+                        contentColor = container,
+                        backgroundColor = content
+                    )
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.status_running_short),
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Black
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.home_manager_version_line,
+                            BuildConfig.VERSION_NAME
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Their small tag inside the hero card: an inverted pill that names the working mode. */
+@Composable
+private fun StatusTag(
+    label: String,
+    contentColor: Color,
+    backgroundColor: Color
+) {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = backgroundColor,
+        contentColor = contentColor
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold
         )
     }
 }
+
+private fun DrawScope.drawStatusRings(color: Color) {
+    val center = Offset(size.width - 36.dp.toPx(), 32.dp.toPx())
+    val stroke = 2.dp.toPx()
+    drawCircle(color = color, radius = 112.dp.toPx(), center = center, style = Stroke(stroke))
+    drawCircle(
+        color = color,
+        radius = 84.dp.toPx(),
+        center = center,
+        style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 8.dp.toPx())))
+    )
+    drawCircle(color = color, radius = 56.dp.toPx(), center = center, style = Stroke(stroke))
+    drawCircle(color = color, radius = 18.dp.toPx(), center = center)
+}
+
+/** Two equal tiles under the hero card: a big number over its label. */
+@Composable
+private fun HomeStatsRow(grantedCount: Int, moduleCount: Int) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        StatTile(
+            count = grantedCount,
+            label = stringResource(R.string.home_count_superuser),
+            modifier = Modifier.weight(1f)
+        )
+        StatTile(
+            count = moduleCount,
+            label = stringResource(R.string.tab_modules),
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun StatTile(count: Int, label: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceBright,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        Column(
+            modifier = Modifier
+                .height(88.dp)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = count.toString(),
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+/** Their spec sheet: one rounded surface, label left, monospace value right, hairline dividers. */
+@Composable
+private fun SpecSheet(rows: List<Pair<String, String>>, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.surfaceBright,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            rows.forEachIndexed { index, (label, value) ->
+                if (index > 0) {
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 46.dp)
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = value,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        textAlign = TextAlign.End
+                    )
+                }
+            }
+        }
+    }
+}
+
 
 /**
  * The state at a glance: the badge, what the service is doing, and whether it is active.
@@ -1030,82 +1191,54 @@ private fun StatusCard(
  */
 @Composable
 private fun StatusSummaryCard(running: Boolean) {
-    // "Stopped" is a normal state, not an error a red container made the primary action
-    // clash. Use a neutral surface instead.
-    val containerColor = if (running) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val contentColor = if (running) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
-    val shape = MaterialTheme.shapes.large
-    val outlined = LocalAmoledTheme.current && !running
+    // Their "not supported" card: a soft surface, a circled outline icon on the left, a bold
+    // headline, and the sentence under it. Used here for a service that is not up yet.
+    val shape = RoundedCornerShape(24.dp)
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (outlined) {
+                if (LocalAmoledTheme.current) {
                     Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
                 } else {
                     Modifier
                 }
             ),
-        color = containerColor,
-        contentColor = contentColor,
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = shape
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp),
+                .padding(horizontal = 20.dp, vertical = 20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Same tint as the old status icon: the badge is that colour at low alpha,
-            // so the glyph keeps its contrast instead of becoming a second colour role.
-            // AMOLED paints every surface black, so the ring is what keeps the badge
-            // from disappearing into the stopped card.
-            Surface(
-                modifier = Modifier.size(58.dp),
-                shape = CircleShape,
-                color = contentColor.copy(alpha = 0.12f),
-                contentColor = contentColor,
-                border = if (LocalAmoledTheme.current) {
-                    BorderStroke(1.dp, contentColor.copy(alpha = 0.45f))
-                } else {
-                    null
-                }
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (running) Icons.Rounded.Check else Icons.Rounded.Stop,
-                        contentDescription = null,
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-            }
+            Icon(
+                imageVector = Icons.Rounded.Info,
+                contentDescription = null,
+                modifier = Modifier.size(36.dp),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    stringResource(
+                    text = stringResource(
                         if (running) R.string.status_running_short else R.string.status_stopped_short
                     ),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
                 )
                 Text(
-                    stringResource(
+                    text = stringResource(
                         if (running) R.string.home_status_service_active
                         else R.string.home_status_service_stopped
                     ),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = contentColor.copy(alpha = 0.74f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -1301,39 +1434,22 @@ private fun StatusFact(fact: StatusFactEntry, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun DebuggingActionButtons(
-    devOptions: Boolean,
-    usbDebugging: Boolean,
     wirelessDebugging: Boolean,
     wirelessSupported: Boolean,
-    onDevOptions: () -> Unit,
-    onUsbDebugging: () -> Unit,
     onWirelessDebugging: () -> Unit
 ) {
+    if (!wirelessSupported) return
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         DebuggingButton(
-            icon = Icons.Rounded.Code,
-            label = stringResource(R.string.home_switch_dev_options),
-            on = devOptions,
-            onClick = onDevOptions
+            icon = Icons.Rounded.Wifi,
+            label = stringResource(R.string.home_switch_wireless),
+            on = wirelessDebugging,
+            onClick = onWirelessDebugging
         )
-        DebuggingButton(
-            icon = Icons.Rounded.Usb,
-            label = stringResource(R.string.home_switch_usb),
-            on = usbDebugging,
-            onClick = onUsbDebugging
-        )
-        if (wirelessSupported) {
-            DebuggingButton(
-                icon = Icons.Rounded.Wifi,
-                label = stringResource(R.string.home_switch_wireless),
-                on = wirelessDebugging,
-                onClick = onWirelessDebugging
-            )
-        }
     }
 }
 
@@ -1424,8 +1540,6 @@ private fun ButtonIconLabel(
     }
 }
 
-private val RestartBlue = Color(0xFF2563EB)
-
 /**
  * Start, Stop and Restart below the status card, all always visible. An action that
  * doesn't apply right now is disabled rather than hidden, so the row never shifts.
@@ -1459,7 +1573,7 @@ private fun ServerActionButtons(
                 .heightIn(min = 56.dp),
             enabled = !running && !starting,
             onClick = onStart,
-            shape = CircleShape,
+            shape = RoundedCornerShape(16.dp),
             contentPadding = buttonPadding
         ) {
             if (starting) {
@@ -1488,7 +1602,7 @@ private fun ServerActionButtons(
                 .heightIn(min = 56.dp),
             enabled = running || starting,
             onClick = onStop,
-            shape = CircleShape,
+            shape = RoundedCornerShape(16.dp),
             contentPadding = buttonPadding,
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.error,
@@ -1501,20 +1615,18 @@ private fun ServerActionButtons(
             )
         }
 
-        // Blue on purpose: Material 3 has no blue role and the palette is seeded from
-        // the wallpaper or the brand colour, so a role here would come out indigo or
-        // teal depending on the theme.
+        // Secondary container: a neutral action that still reads apart from Start and Stop.
         Button(
             modifier = Modifier
                 .weight(1f)
                 .heightIn(min = 56.dp),
             enabled = running,
             onClick = onRestart,
-            shape = CircleShape,
+            shape = RoundedCornerShape(16.dp),
             contentPadding = buttonPadding,
             colors = ButtonDefaults.buttonColors(
-                containerColor = RestartBlue,
-                contentColor = Color.White
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             )
         ) {
             ButtonIconLabel(

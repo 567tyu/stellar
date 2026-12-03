@@ -26,7 +26,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.shizuku.manager.ui.component.StellarAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -107,7 +107,7 @@ fun DeviceInfoScreen(bottomPadding: Dp, onBack: () -> Unit) {
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
+        StellarAppBar(
             title = { Text(stringResource(R.string.tab_device_info)) },
             windowInsets = watchTopAppBarInsets(),
             navigationIcon = {

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -56,7 +57,7 @@ import moe.shizuku.manager.ui.component.TelevisionRefreshButton
 import moe.shizuku.manager.ui.component.ExpressiveSwitch
 import moe.shizuku.manager.ui.component.televisionTextInput
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.shizuku.manager.ui.component.StellarAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -71,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -91,7 +93,6 @@ import moe.shizuku.manager.ui.component.AppIcon
 import moe.shizuku.manager.ui.component.appLabel
 import moe.shizuku.manager.ui.component.packageLine
 import moe.shizuku.manager.ui.component.rowKey
-import moe.shizuku.manager.ui.component.AppRowLine
 import moe.shizuku.manager.ui.component.AppStatusChips
 import moe.shizuku.manager.ui.component.ProcessCountChip
 import moe.shizuku.manager.ui.component.ScrollToTopButton
@@ -425,7 +426,7 @@ fun AppsScreen(
     Box(modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize()) {
         if (selectionMode && LocalWatch.current) {
-            TopAppBar(
+            StellarAppBar(
                 title = {
                     Text(
                         stringResource(R.string.batch_selected_count, selected.size),
@@ -474,7 +475,7 @@ fun AppsScreen(
                 }
             )
         } else if (selectionMode) {
-            TopAppBar(
+            StellarAppBar(
                 title = { Text(stringResource(R.string.batch_selected_count, selected.size)) },
                 windowInsets = watchTopAppBarInsets(),
                 navigationIcon = {
@@ -495,7 +496,7 @@ fun AppsScreen(
                 }
             )
         } else if (LocalWatch.current) {
-            TopAppBar(
+            StellarAppBar(
                 title = {
                     Text(
                         stringResource(R.string.tab_apps),
@@ -645,7 +646,7 @@ fun AppsScreen(
                 }
             )
         } else {
-            TopAppBar(
+            StellarAppBar(
                 title = { Text(stringResource(R.string.tab_apps)) },
                 windowInsets = watchTopAppBarInsets(),
                 actions = {
@@ -693,6 +694,17 @@ fun AppsScreen(
         // Filter first, search within it: the two answer different questions and the search
         // box alone cannot say "only what is granted".
         if (!LocalWatch.current) {
+            // Their header line: how many are let in, out of everything installed.
+            Text(
+                text = stringResource(
+                    R.string.apps_granted_summary,
+                    grantedNames.size,
+                    all.size
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -800,7 +812,7 @@ fun AppsScreen(
             // Every app is its own card, so they need room between them; the padding
             // keeps the cards off the edges like the cards on the other tabs.
             contentPadding = PaddingValues(start = 16.dp, top = 4.dp, end = 16.dp, bottom = bottomPadding),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(shown, key = { it.rowKey() }) { pi ->
                 val uid = pi.applicationInfo!!.uid
@@ -839,37 +851,57 @@ fun AppsScreen(
                             ),
                             leadingContent = { AppIcon(pi) },
                             headlineContent = {
+                                // Their superuser row: titleMedium, SemiBold.
                                 Text(
-                                    runCatching { pi.applicationInfo!!.loadLabel(pm).toString() }
-                                        .getOrDefault(pi.packageName)
+                                    text = runCatching { pi.applicationInfo!!.loadLabel(pm).toString() }
+                                        .getOrDefault(pi.packageName),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
                                 )
                             },
-                            // The name has the whole first line now, so a long one no longer wraps to
-                            // make room for the chip and the switch: they moved to the line under it,
-                            // with the package name giving way instead.
+                            // Their stack under the name: the identifier on its own line, then the
+                            // chips a row below it. Their rows have no switch (a tap opens the app's
+                            // profile); ours keeps one, because here the row *is* the grant.
                             supportingContent = {
-                                AppRowLine(pi.packageLine()) {
-                                    // The process count comes first when there is one, then the
-                                    // same chips every app list carries.
-                                    if (!selectionMode && processes.isNotEmpty()) {
-                                        ProcessCountChip(
-                                            count = processes.size,
-                                            expanded = expandedProcessUid == uid,
-                                            onClick = { toggleProcesses(uid) }
-                                        )
-                                    }
-                                    AppStatusChips(
-                                        pi,
-                                        hidden = pi.packageName in launcherless,
-                                        oneTime = oneTime
+                                Column {
+                                    Text(
+                                        text = pi.packageLine(),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
-                                    if (selectionMode) {
-                                        Checkbox(checked = isSelected, onCheckedChange = null)
-                                    } else {
-                                        ExpressiveSwitch(
-                                            checked = granted,
-                                            onCheckedChange = { checked -> updateGrant(pi, checked) }
+
+                                    Spacer(modifier = Modifier.height(4.dp))
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        // The process count comes first when there is one, then the
+                                        // same chips every app list carries.
+                                        if (!selectionMode && processes.isNotEmpty()) {
+                                            ProcessCountChip(
+                                                count = processes.size,
+                                                expanded = expandedProcessUid == uid,
+                                                onClick = { toggleProcesses(uid) }
+                                            )
+                                        }
+                                        AppStatusChips(
+                                            pi,
+                                            hidden = pi.packageName in launcherless,
+                                            oneTime = oneTime,
+                                            modifier = Modifier.weight(1f, fill = false)
                                         )
+                                        Spacer(modifier = Modifier.weight(1f))
+                                        if (selectionMode) {
+                                            Checkbox(checked = isSelected, onCheckedChange = null)
+                                        } else {
+                                            ExpressiveSwitch(
+                                                checked = granted,
+                                                onCheckedChange = { checked -> updateGrant(pi, checked) }
+                                            )
+                                        }
                                     }
                                 }
                             },

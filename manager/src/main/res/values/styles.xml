@@ -98,28 +98,29 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginStart">24dp</item>
         <item name="android:layout_marginEnd">24dp</item>
-        <item name="android:minHeight">56dp</item>
-        <item name="android:padding">16dp</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:textColor">?textColorOnPrimaryContainer</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:minHeight">50dp</item>
+        <item name="android:padding">14dp</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">?attr/colorOnPrimary</item>
         <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:gravity">center</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
     </style>
 
     <style name="GrantPermissionsButtons.Top">
-        <item name="android:background">@drawable/grant_permissions_buttons_top</item>
-        <item name="android:layout_marginBottom">2dp</item>
+        <item name="android:background">@drawable/ios_button_blue</item>
     </style>
 
     <style name="GrantPermissionsButtons.Middle">
-        <item name="android:background">@drawable/grant_permissions_buttons_middle</item>
-        <item name="android:layout_marginTop">2dp</item>
-        <item name="android:layout_marginBottom">2dp</item>
+        <item name="android:background">@drawable/ios_button_blue</item>
     </style>
 
     <style name="GrantPermissionsButtons.Bottom">
-        <item name="android:background">@drawable/grant_permissions_buttons_bottom</item>
-        <item name="android:layout_marginTop">2dp</item>
+        <item name="android:background">@drawable/ios_button_red</item>
+        <item name="android:textColor">?attr/colorError</item>
     </style>
 
     <style name="Theme.App.DialogHost" parent="Theme.Material3Expressive.DayNight.NoActionBar">
@@ -130,6 +131,18 @@
 
     <style name="Preference.Rikka.Material3.Empty" parent="@style/Preference.Rikka.Material3">
         <item name="layout">@layout/preference_empty</item>
+    </style>
+
+    <!-- Transparent floating window so the app's own iOS card, not a Material dialog
+         container, is what shows around the authorization prompt. -->
+    <style name="Theme.Stellar.IosDialog" parent="Theme.Material3Expressive.DayNight.NoActionBar">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.4</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
     </style>
 
 </resources>

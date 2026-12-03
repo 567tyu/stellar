@@ -19,7 +19,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.shizuku.manager.ui.component.StellarAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -113,7 +113,7 @@ fun ModuleActionScreen(module: AdbModule, onBack: () -> Unit) {
 
     Box(modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
+        StellarAppBar(
             title = { Text(module.name) },
             windowInsets = watchTopAppBarInsets(),
             navigationIcon = {

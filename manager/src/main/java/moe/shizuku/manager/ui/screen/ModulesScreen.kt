@@ -76,7 +76,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.shizuku.manager.ui.component.StellarAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -116,6 +116,7 @@ import moe.shizuku.manager.module.ModuleUpdate
 import moe.shizuku.manager.ui.component.PillButton
 import moe.shizuku.manager.ui.component.PillButtonQuiet
 import moe.shizuku.manager.ui.component.cardOutline
+import moe.shizuku.manager.ui.component.stripHtmlTags
 import moe.shizuku.manager.ui.theme.LocalWatch
 
 /**
@@ -327,7 +328,7 @@ fun ModulesScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            TopAppBar(
+            StellarAppBar(
                 title = {
                     // Their search bar: the title itself becomes the field, rather than a field
                     // sitting in the list below it.
@@ -477,7 +478,7 @@ fun ModulesScreen(
                     end = 16.dp,
                     bottom = bottomPadding + 88.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 if (shown.isEmpty()) {
                     item {
@@ -919,6 +920,14 @@ private fun ModuleCard(
                             text = stringResource(R.string.modules_card_id, module.id),
                             style = MaterialTheme.typography.bodySmall
                         )
+                        module.prop.description?.takeIf { it.isNotBlank() }?.let { desc ->
+                            Text(
+                                text = desc.stripHtmlTags(),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
                     }
 
                     Switch(

@@ -40,7 +40,7 @@ import moe.shizuku.manager.ui.component.PillButton
 import moe.shizuku.manager.ui.component.PillButtonQuiet
 import moe.shizuku.manager.ui.component.ExpressiveSwitch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.shizuku.manager.ui.component.StellarAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -278,7 +278,7 @@ fun AppDetailScreen(
     val label = loaded?.label ?: packageName
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
+        StellarAppBar(
             title = { Text(label, maxLines = 1) },
             windowInsets = watchTopAppBarInsets(),
             navigationIcon = {

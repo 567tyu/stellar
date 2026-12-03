@@ -2,6 +2,14 @@ package moe.shizuku.manager.ui.component
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,35 +42,84 @@ import moe.shizuku.manager.ui.theme.LocalAmoledTheme
  * A Material 3 list rendered as a single rounded container with dividers between
  * rows (KernelSU-style "segmented list").
  */
+/**
+ * Their sectioned list: a group title in the accent colour, then the rows as separate
+ * rounded segments with a 2dp gap between them. Each segment takes its corners from where it
+ * sits in the group - squared off where the next one follows, rounded at the two ends - so a
+ * run of rows reads as one card that has been cut apart rather than as a stack of cards.
+ */
 @Composable
 fun SegmentedColumn(
     modifier: Modifier = Modifier,
+    title: String? = null,
     content: @Composable SegmentedColumnScope.() -> Unit
 ) {
-    // On the pure black theme the card and the page are the same colour, so the card
-    // shape disappears and the grouping is lost. A hairline outline in the same tone
-    // as the row dividers brings it back without lighting the page up.
     val outlined = LocalAmoledTheme.current
+    val scope = SegmentedColumnScope()
+    scope.content()
+    val items = scope.items
+    if (items.isEmpty()) return
 
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(
-                if (outlined) {
-                    Modifier.border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                        shape = MaterialTheme.shapes.large
-                    )
-                } else {
-                    Modifier
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (!title.isNullOrEmpty()) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            items.forEachIndexed { index, item ->
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (outlined) {
+                                Modifier.border(
+                                    width = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                    shape = segmentShape(index, items.size)
+                                )
+                            } else {
+                                Modifier
+                            }
+                        ),
+                    shape = segmentShape(index, items.size),
+                    color = MaterialTheme.colorScheme.surface
+                ) {
+                    item()
                 }
-            ),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+            }
+        }
+    }
+}
+
+/** The shape of one segment: rounded only at the ends of the group. */
+private fun segmentShape(index: Int, count: Int): RoundedCornerShape {
+    val radius = 22.dp
+    val top = if (index == 0) radius else 0.dp
+    val bottom = if (index == count - 1) radius else 0.dp
+    return RoundedCornerShape(top, top, bottom, bottom)
+}
+
+/** Their icon tile: a rounded square holding a small glyph, used at the head of a row. */
+@Composable
+fun IconTile(icon: androidx.compose.ui.graphics.vector.ImageVector, contentDescription: String? = null) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center
     ) {
-        val scope = SegmentedColumnScope()
-        Column { scope.content() }
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -76,7 +133,7 @@ fun SegmentedColumn(
 @Composable
 fun SegmentedCard(
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    color: Color = MaterialTheme.colorScheme.surface,
     content: @Composable () -> Unit
 ) {
     Surface(
@@ -101,15 +158,10 @@ fun SegmentedCard(
 }
 
 class SegmentedColumnScope {
-    private var count = 0
+    internal val items = mutableListOf<@Composable () -> Unit>()
 
-    @Composable
     fun item(content: @Composable () -> Unit) {
-        if (count > 0) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        }
-        count++
-        content()
+        items.add(content)
     }
 }
 

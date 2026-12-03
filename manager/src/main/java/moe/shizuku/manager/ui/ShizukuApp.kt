@@ -4,12 +4,20 @@ import android.app.Activity
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.border
@@ -45,12 +53,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.Science
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -104,8 +110,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -130,7 +138,6 @@ import moe.shizuku.manager.ui.screen.RotationScreen
 import moe.shizuku.manager.ui.screen.IntentsScreen
 import moe.shizuku.manager.ui.screen.DeviceInfoScreen
 import moe.shizuku.manager.ui.screen.DisplayScreen
-import moe.shizuku.manager.ui.screen.LabsScreen
 import moe.shizuku.manager.ui.screen.LogScreen
 import moe.shizuku.manager.ui.screen.LabsToggleScreen
 import moe.shizuku.manager.ui.screen.ManageScreen
@@ -270,11 +277,6 @@ private val tabs = listOf(
     // allowed to do, the stacked layers for the modules that add to it.
     Tab(R.string.tab_apps, Icons.Filled.AdminPanelSettings, Icons.Outlined.AdminPanelSettings),
     Tab(R.string.tab_modules, Icons.Filled.Layers, Icons.Outlined.Layers),
-    // Labs holds the things that are gone to rather than lived in: the app-ops list and the
-    // shell to begin with, and whatever else turns out to belong there. Each was a tab of its
-    // own before, which is a lot of the bar for two screens that are mostly a list you read
-    // once, and it also made the shell's own session the price of switching to Settings.
-    Tab(R.string.tab_labs, Icons.Filled.Science, Icons.Outlined.Science),
     Tab(R.string.tab_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
 )
 
@@ -292,6 +294,15 @@ fun ShizukuApp(onRunSetup: () -> Unit) {
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background
         ) {
+            if (ShizukuSettings.getBackgroundImage()) {
+                Image(
+                    painter = painterResource(R.drawable.bg_stellar),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    alpha = 0.5f
+                )
+            }
             TelevisionFocusOutline {
             // Apply the status bar inset exactly once for every screen: the app
             // bars themselves have no insets, and the Scaffold opts out too.
@@ -687,8 +698,7 @@ private fun MainTabs(
                         active = active,
                         onFullscreenChange = { modulesFullscreen = it }
                     )
-                    3 -> LabsScreen(bottomPadding = bottomPadding, onOpenDetail = onOpenDetail)
-                    4 -> SettingsScreen(
+                    3 -> SettingsScreen(
                         bottomPadding = bottomPadding,
                         onOpenDetail = onOpenDetail,
                         onRunSetup = onRunSetup,
@@ -774,7 +784,7 @@ private fun MainTabs(
                             pill.placed = true
                         }
                     }
-                    val pillColor = MaterialTheme.colorScheme.secondaryContainer
+                    val pillColor = MaterialTheme.colorScheme.primary
 
                     HorizontalFloatingToolbar(
                         expanded = true,
@@ -814,7 +824,7 @@ private fun MainTabs(
                                     }
                                     drawContent()
                                 },
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             tabs.forEachIndexed { index, tab ->
@@ -825,7 +835,7 @@ private fun MainTabs(
                                 // not arrived yet.
                                 val iconColor by animateColorAsState(
                                     targetValue = if (selected) {
-                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                        MaterialTheme.colorScheme.onPrimary
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant
                                     },
@@ -890,9 +900,25 @@ private fun MainTabs(
                                         ) { isSelected ->
                                             Icon(
                                                 if (isSelected) tab.selectedIcon else tab.unselectedIcon,
-                                                contentDescription = stringResource(tab.label)
+                                                contentDescription = null
                                             )
                                         }
+                                    }
+                                    // The name grows out of the current tab, the way their bar does:
+                                    // the capsule widens to hold it and the pill behind it follows
+                                    // the tab's own measured bounds, so the two grow together.
+                                    AnimatedVisibility(
+                                        visible = selected,
+                                        enter = fadeIn() + expandHorizontally(),
+                                        exit = fadeOut() + shrinkHorizontally()
+                                    ) {
+                                        Text(
+                                            text = stringResource(tab.label),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 }
                             }
@@ -1199,8 +1225,7 @@ private fun TelevisionTabs(
                         active = true,
                         onFullscreenChange = {}
                     )
-                    3 -> LabsScreen(bottomPadding = 0.dp, onOpenDetail = onOpenDetail)
-                    4 -> SettingsScreen(
+                    3 -> SettingsScreen(
                         bottomPadding = 0.dp,
                         onOpenDetail = onOpenDetail,
                         onRunSetup = onRunSetup

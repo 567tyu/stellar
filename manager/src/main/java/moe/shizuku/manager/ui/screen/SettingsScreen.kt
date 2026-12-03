@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,7 +36,6 @@ import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Coffee
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DeveloperMode
@@ -73,14 +75,10 @@ import androidx.compose.material3.Surface
 import moe.shizuku.manager.ui.component.PillButton
 import moe.shizuku.manager.ui.component.PillButtonQuiet
 import moe.shizuku.manager.ui.component.ChoiceRow
-import moe.shizuku.manager.ui.component.Contributor
-import moe.shizuku.manager.ui.component.ContributorCredits
-import moe.shizuku.manager.ui.component.ContributorDetailsDialog
-import moe.shizuku.manager.ui.component.ContributorWall
 import moe.shizuku.manager.ui.component.ExpressiveSwitch
 import moe.shizuku.manager.ui.component.SegmentedCard
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.shizuku.manager.ui.component.StellarAppBar
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import android.widget.Toast
@@ -106,7 +104,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.materialkolor.PaletteStyle
 import moe.shizuku.manager.BuildConfig
 import moe.shizuku.manager.R
 import moe.shizuku.manager.ShizukuSettings
@@ -116,7 +113,6 @@ import moe.shizuku.manager.ui.Detail
 import moe.shizuku.manager.ui.televisionReturnFocus
 import moe.shizuku.manager.ui.component.ScrollToTopButton
 import moe.shizuku.manager.ui.component.SegmentedColumn
-import moe.shizuku.manager.ui.theme.DEFAULT_ACCENT_COLOR
 import moe.shizuku.manager.ui.theme.ThemeState
 import moe.shizuku.manager.ui.theme.LocalWatch
 import moe.shizuku.manager.ui.component.SegmentedListItem
@@ -146,45 +142,6 @@ import rikka.shizuku.manager.ShizukuLocales
 
 /** The agent a system uid start goes through, checked for when it is not running yet. */
 private const val FOTA_AGENT_PACKAGE = "com.sdet.fotaagent"
-
-/** The value the accent dialog uses to open the free-form HEX entry. */
-private const val CUSTOM_ACCENT = "custom"
-
-/** The seeds offered when the system palette is off. */
-private val AccentChoices = listOf(
-    DEFAULT_ACCENT_COLOR to R.string.settings_accent_indigo,
-    "#6750A4" to R.string.settings_accent_purple,
-    "#1565C0" to R.string.settings_accent_blue,
-    "#006A6A" to R.string.settings_accent_teal,
-    "#2E6B30" to R.string.settings_accent_green,
-    "#8B5000" to R.string.settings_accent_orange,
-    "#8E4585" to R.string.settings_accent_pink,
-)
-
-/** A six-digit HEX colour in the form the theme stores, or null when it is not one. */
-private fun normalizedAccentHex(value: String): String? {
-    val digits = value.trim().removePrefix("#")
-    if (digits.length != 6 || digits.any { it !in '0'..'9' && it !in 'a'..'f' && it !in 'A'..'F' }) {
-        return null
-    }
-    return "#${digits.uppercase()}"
-}
-
-/** The material-kolor styles offered with a custom accent. */
-private val PaletteStyles = listOf(
-    PaletteStyle.TonalSpot,
-    PaletteStyle.Vibrant,
-    PaletteStyle.Expressive,
-    PaletteStyle.Monochrome,
-)
-
-@StringRes
-private fun paletteLabelRes(style: PaletteStyle): Int = when (style) {
-    PaletteStyle.Vibrant -> R.string.settings_palette_vibrant
-    PaletteStyle.Expressive -> R.string.settings_palette_expressive
-    PaletteStyle.Monochrome -> R.string.settings_palette_monochrome
-    else -> R.string.settings_palette_tonal_spot
-}
 
 /** The settings categories. The tab lists these and opens one at a time. */
 private enum class SettingsSection(
@@ -285,9 +242,6 @@ fun SettingsScreen(
     var themeDialog by remember { mutableStateOf(false) }
     var languageDialog by remember { mutableStateOf(false) }
     var language by remember { mutableStateOf(ShizukuSettings.getLanguageTag()) }
-    var useSystemColor by remember {
-        mutableStateOf(ShizukuSettings.getPreferences().getBoolean(ShizukuSettings.Keys.KEY_USE_SYSTEM_COLOR, true))
-    }
     var blackNight by remember {
         mutableStateOf(ShizukuSettings.getPreferences().getBoolean(ShizukuSettings.Keys.KEY_BLACK_NIGHT_THEME, false))
     }
@@ -308,46 +262,9 @@ fun SettingsScreen(
         )
     }
     var showScrollToTop by remember { mutableStateOf(ShizukuSettings.getShowScrollToTop()) }
-    var accentColor by remember {
-        mutableStateOf(
-            normalizedAccentHex(
-                ShizukuSettings.getPreferences().getString(
-                    ShizukuSettings.Keys.KEY_ACCENT_COLOR,
-                    DEFAULT_ACCENT_COLOR
-                ) ?: DEFAULT_ACCENT_COLOR
-            ) ?: DEFAULT_ACCENT_COLOR
-        )
-    }
-    var accentDialog by remember { mutableStateOf(false) }
-    var customAccentDialog by remember { mutableStateOf(false) }
-    var customAccentDraft by remember { mutableStateOf(accentColor) }
-    var paletteStyle by remember {
-        mutableStateOf(
-            runCatching {
-                PaletteStyle.valueOf(
-                    ShizukuSettings.getPreferences().getString(
-                        ShizukuSettings.Keys.KEY_PALETTE_STYLE,
-                        PaletteStyle.TonalSpot.name
-                    ) ?: PaletteStyle.TonalSpot.name
-                )
-            }.getOrDefault(PaletteStyle.TonalSpot)
-        )
-    }
-    var paletteDialog by remember { mutableStateOf(false) }
+    var backgroundImage by remember { mutableStateOf(ShizukuSettings.getBackgroundImage()) }
 
-    fun setAccentColor(value: String) {
-        ShizukuSettings.getPreferences().edit()
-            .putString(ShizukuSettings.Keys.KEY_ACCENT_COLOR, value).apply()
-        accentColor = value
-        ThemeState.refresh()
-    }
 
-    fun setPaletteStyle(value: PaletteStyle) {
-        ShizukuSettings.getPreferences().edit()
-            .putString(ShizukuSettings.Keys.KEY_PALETTE_STYLE, value.name).apply()
-        paletteStyle = value
-        ThemeState.refresh()
-    }
 
     var legacyPairing by remember { mutableStateOf(ShizukuSettings.getLegacyPairing()) }
     var secureQuickTiles by remember { mutableStateOf(ShizukuSettings.getSecureQuickTiles()) }
@@ -460,14 +377,6 @@ fun SettingsScreen(
     var tcpPortDialog by remember { mutableStateOf(false) }
     var systemStartDialog by remember { mutableStateOf(false) }
     var updateDialog by remember { mutableStateOf(false) }
-    var selectedContributor by remember { mutableStateOf<Contributor?>(null) }
-    // The wall is folded away until somebody asks for it. It is a credit rather than a setting, and
-    // it is heavier than everything else on this screen put together - a hundred and forty faces,
-    // each with its own layer - which is what made scrolling past it cost three times what the rest
-    // of the list costs. Remembered across a rotation, so a wall that was opened stays open, and not
-    // across a restart: somebody who opened it once is not asking for it every time.
-    var creditsOpen by rememberSaveable { mutableStateOf(false) }
-    val contributors = rememberContributors()
 
     // Whether the experiment can write the setting it is made of, which is what decides if it
     // is offered at all. It arrives without this screen being told - a running Shizuku grants
@@ -512,7 +421,7 @@ fun SettingsScreen(
     BackHandler(enabled = currentSection != null) { section = null }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
+        StellarAppBar(
             title = {
                 Text(
                     if (currentSection == null) stringResource(R.string.tab_settings)
@@ -538,7 +447,7 @@ fun SettingsScreen(
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = bottomPadding),
-                verticalArrangement = Arrangement.spacedBy(13.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
             if (currentSection == null) {
                 item {
@@ -1151,57 +1060,17 @@ fun SettingsScreen(
                         SegmentedListItem(
                             centerSlots = true,
                             leadingContent = { SettingsIcon(Icons.Outlined.Palette) },
-                            headlineContent = { Text(stringResource(R.string.settings_use_system_color)) },
+                            headlineContent = { Text(stringResource(R.string.settings_background_image)) },
                             supportingContent = {
-                                Text(stringResource(R.string.settings_use_system_color_summary))
+                                Text(stringResource(R.string.settings_background_image_summary))
                             },
-                            switchState = useSystemColor,
+                            switchState = backgroundImage,
                             onSwitchChange =
-                                {
-                                    ShizukuSettings.getPreferences().edit()
-                                        .putBoolean(ShizukuSettings.Keys.KEY_USE_SYSTEM_COLOR, it).apply()
-                                    useSystemColor = it
-                                    ThemeState.refresh()
+                                { checked ->
+                                    ShizukuSettings.setBackgroundImage(checked)
+                                    backgroundImage = checked
                                 }
                         )
-                    }
-                    if (!useSystemColor) {
-                        item {
-                            SegmentedListItem(
-                                centerSlots = true,
-                                leadingContent = { SettingsIcon(Icons.Outlined.Palette) },
-                                headlineContent = { Text(stringResource(R.string.settings_accent_color)) },
-                                supportingContent = {
-                                    Text(stringResource(R.string.settings_accent_color_summary))
-                                },
-                                trailingContent = {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = null
-                                    )
-                                },
-                                onClick = { accentDialog = true }
-                            )
-                        }
-                        item {
-                            SegmentedListItem(
-                                centerSlots = true,
-                                leadingContent = { SettingsIcon(Icons.Outlined.Palette) },
-                                headlineContent = {
-                                    Text(stringResource(R.string.settings_palette_style))
-                                },
-                                supportingContent = {
-                                    Text(stringResource(paletteLabelRes(paletteStyle)))
-                                },
-                                trailingContent = {
-                                    Icon(
-                                        Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                                        contentDescription = null
-                                    )
-                                },
-                                onClick = { paletteDialog = true }
-                            )
-                        }
                     }
                     item {
                         SegmentedListItem(
@@ -1385,17 +1254,15 @@ fun SettingsScreen(
                             }
                         )
                     }
+                    // Last row of the last card: where the source lives, so a build someone was
+                    // handed can be traced to the code that produced it.
                     item {
                         SegmentedListItem(
                             centerSlots = true,
-                            leadingContent = { SettingsIcon(Icons.Outlined.Translate) },
-                            headlineContent = {
-                                Text(stringResource(R.string.settings_translate))
-                            },
-                            // The note says where the translating happens, because the row leads
-                            // out of the app rather than to another screen of it.
+                            leadingContent = { SettingsIcon(Icons.Outlined.Code) },
+                            headlineContent = { Text(stringResource(R.string.settings_repository)) },
                             supportingContent = {
-                                Text(stringResource(R.string.settings_translate_note))
+                                Text(context.getString(R.string.settings_repository_url))
                             },
                             trailingContent = {
                                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
@@ -1403,72 +1270,10 @@ fun SettingsScreen(
                             onClick = {
                                 CustomTabsHelper.launchUrlOrCopy(
                                     context,
-                                    context.getString(R.string.crowdin_url)
+                                    context.getString(R.string.settings_repository_url)
                                 )
                             }
                         )
-                    }
-                    item {
-                        SegmentedListItem(
-                            centerSlots = true,
-                            leadingContent = { SettingsIcon(Icons.Outlined.Coffee) },
-                            headlineContent = {
-                                Text(stringResource(R.string.settings_support_coffee))
-                            },
-                            // Says what the tap does, because the row is a link out of the app
-                            // rather than another screen of it.
-                            supportingContent = {
-                                Text(stringResource(R.string.settings_support_coffee_note))
-                            },
-                            trailingContent = {
-                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
-                            },
-                            onClick = {
-                                CustomTabsHelper.launchUrlOrCopy(
-                                    context,
-                                    context.getString(R.string.buymeacoffee_url)
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-            // Nothing to credit is better than an empty card: a build with no snapshot at all - an
-            // asset that failed to make it in - simply has no credits section.
-            if (contributors.isNotEmpty()) {
-                // The heading and the card are separate items so the list's own spacing sits
-                // between them; inside one item the badge came to rest on the card's edge.
-                //
-                // The heading is also what opens the card, so the wall is not composed at all until
-                // it is asked for: folding it away is what keeps it out of scrolling somebody else
-                // came here to do. The badge carries the number either way, so a closed section
-                // still says who is being credited.
-                item {
-                    SettingsSectionHeader(
-                        titleRes = R.string.settings_contributors,
-                        badge = contributors.size.toString(),
-                        expanded = creditsOpen,
-                        onClick = { creditsOpen = !creditsOpen }
-                    )
-                }
-                if (creditsOpen) {
-                    item {
-                        SegmentedCard {
-                            Column(
-                                modifier = Modifier.padding(18.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                ContributorWall(
-                                    contributors = contributors,
-                                    onSelect = { selectedContributor = it }
-                                )
-                                Text(
-                                    text = stringResource(R.string.settings_contributors_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -1481,13 +1286,6 @@ fun SettingsScreen(
                 modifier = Modifier.align(Alignment.BottomEnd)
             )
         }
-    }
-
-    selectedContributor?.let { contributor ->
-        ContributorDetailsDialog(
-            contributor = contributor,
-            onDismiss = { selectedContributor = null }
-        )
     }
 
     restartAction?.let { action ->
@@ -1678,88 +1476,6 @@ fun SettingsScreen(
                 nightMode = value
                 ThemeState.refresh()
                 themeDialog = false
-            }
-        )
-    }
-
-    if (accentDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.settings_accent_color),
-            options = AccentChoices.map { (hex, label) -> hex to stringResource(label) } +
-                (CUSTOM_ACCENT to stringResource(R.string.settings_accent_custom)),
-            selected = if (AccentChoices.any { it.first == accentColor }) accentColor else CUSTOM_ACCENT,
-            onDismiss = { accentDialog = false },
-            onSelect = { value ->
-                if (value == CUSTOM_ACCENT) {
-                    accentDialog = false
-                    customAccentDraft = accentColor
-                    customAccentDialog = true
-                } else {
-                    setAccentColor(value)
-                    accentDialog = false
-                }
-            }
-        )
-    }
-
-    if (paletteDialog) {
-        ChoiceDialog(
-            title = stringResource(R.string.settings_palette_style),
-            options = PaletteStyles.map { it.name to stringResource(paletteLabelRes(it)) },
-            selected = paletteStyle.name,
-            onDismiss = { paletteDialog = false },
-            onSelect = { name ->
-                runCatching { PaletteStyle.valueOf(name) }.getOrNull()?.let { setPaletteStyle(it) }
-                paletteDialog = false
-            }
-        )
-    }
-
-    if (customAccentDialog) {
-        val normalized = normalizedAccentHex(customAccentDraft)
-        AppAlertDialog(
-            onDismissRequest = { customAccentDialog = false },
-            title = { Text(stringResource(R.string.settings_accent_custom_title)) },
-            text = {
-                OutlinedTextField(
-                    value = customAccentDraft,
-                    onValueChange = { input ->
-                        val digits = input.filter {
-                            it.isDigit() || it in 'a'..'f' || it in 'A'..'F'
-                        }.take(6)
-                        customAccentDraft = if (digits.isEmpty()) "" else "#$digits"
-                    },
-                    singleLine = true,
-                    isError = customAccentDraft.isNotEmpty() && normalized == null,
-                    supportingText = {
-                        Text(
-                            stringResource(
-                                if (customAccentDraft.isNotEmpty() && normalized == null) {
-                                    R.string.settings_accent_custom_invalid
-                                } else {
-                                    R.string.settings_accent_custom_hint
-                                }
-                            )
-                        )
-                    },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                        keyboardType = KeyboardType.Ascii
-                    )
-                )
-            },
-            confirmButton = {
-                PillButton(
-                    enabled = normalized != null,
-                    onClick = {
-                        normalized?.let { setAccentColor(it) }
-                        customAccentDialog = false
-                    }
-                ) { Text(stringResource(android.R.string.ok)) }
-            },
-            dismissButton = {
-                PillButtonQuiet(onClick = { customAccentDialog = false }) {
-                    Text(stringResource(android.R.string.cancel))
-                }
             }
         )
     }
@@ -2031,32 +1747,22 @@ private fun SettingsSectionHeader(
  */
 @Composable
 private fun SettingsIcon(icon: ImageVector) {
-    Icon(
-        imageVector = icon,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.size(24.dp)
-    )
-}
-
-/**
- * The credits to draw, and the fetch that keeps them current.
- *
- * The shipped snapshot is read synchronously, so the wall is never empty on the frame it first
- * appears; the published copy is fetched behind it - at most once a day - and the wall redraws if
- * it arrives. A failed fetch leaves the wall exactly as it was, which is why nothing here reports
- * an error: a credits screen is not worth interrupting anyone over.
- */
-@Composable
-private fun rememberContributors(): List<Contributor> {
-    val context = LocalContext.current
-    var contributors by remember(context) {
-        mutableStateOf(ContributorCredits.initial(context))
+    // Their icon tile: a 36dp rounded square holding a small glyph, drawn in the accent's
+    // quiet container so a settings row reads as a row rather than a line of text.
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(20.dp)
+        )
     }
-    LaunchedEffect(context) {
-        ContributorCredits.refresh(context)?.let { contributors = it }
-    }
-    return contributors
 }
 
 private fun needsBatteryPrompt(context: android.content.Context): Boolean =

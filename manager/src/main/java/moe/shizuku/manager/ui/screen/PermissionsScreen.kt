@@ -36,7 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.shizuku.manager.ui.component.StellarAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -169,7 +169,7 @@ fun PermissionsScreen(onBack: () -> Unit) {
         "adb shell pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS"
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
+        StellarAppBar(
             title = { Text(stringResource(R.string.settings_permissions)) },
             windowInsets = watchTopAppBarInsets(),
             navigationIcon = {

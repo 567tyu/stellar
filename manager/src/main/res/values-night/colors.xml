@@ -6,4 +6,6 @@
     <color name="widget_text_dim">#B3FFFFFF</color>
 
     <color name="widget_icon_tint">#FFFFFFFF</color>
+
+    <color name="ios_red_bg">#3A1B1A</color>
 </resources>

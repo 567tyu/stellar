@@ -3,7 +3,7 @@ package moe.shizuku.manager.ui.component
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -39,7 +39,7 @@ fun PillButton(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        shape = CircleShape,
+        shape = RoundedCornerShape(14.dp),
         contentPadding = PillPadding,
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
@@ -74,7 +74,7 @@ fun PillButtonQuiet(
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
-        shape = CircleShape,
+        shape = RoundedCornerShape(14.dp),
         colors = colors,
         border = if (LocalAmoledTheme.current) {
             BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)

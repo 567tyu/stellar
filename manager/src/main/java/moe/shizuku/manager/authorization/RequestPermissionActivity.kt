@@ -111,30 +111,26 @@ class RequestPermissionActivity : AppActivity() {
         }
 
         val binding = ConfirmationDialogBinding.inflate(layoutInflater).apply {
-            button1.setOnClickListener {
+            appIcon.setImageDrawable(runCatching { ai.loadIcon(packageManager) }.getOrNull())
+            appName.text = label
+            btnAllow.setOnClickListener {
                 lifecycleScope.launch {
                     if (GrantAuthenticator.authenticate(this@RequestPermissionActivity)) {
-                        setResult(uid, pid, requestCode, allowed = true, onetime = false)
+                        // The choice above decides what goes back: a permanent grant, or one
+                        // that lasts only as long as the requesting process. Even the short
+                        // one lets another app borrow the shell, so both ask for the same
+                        // confirmation, and a failed prompt leaves the dialog open.
+                        setResult(uid, pid, requestCode, allowed = true, onetime = optionOnce.isChecked)
                         dialog.dismiss()
                     }
                 }
             }
-            button2.setOnClickListener {
-                // This grant lasts only as long as the requesting process, but it still lets
-                // another app borrow the shell, so it asks for the same confirmation as a
-                // permanent grant. A failed prompt leaves the dialog open to try again.
-                lifecycleScope.launch {
-                    if (GrantAuthenticator.authenticate(this@RequestPermissionActivity)) {
-                        setResult(uid, pid, requestCode, allowed = true, onetime = true)
-                        dialog.dismiss()
-                    }
-                }
-            }
-            button3.setOnClickListener {
+            btnDeny.setOnClickListener {
                 setResult(uid, pid, requestCode, allowed = false, onetime = true)
                 dialog.dismiss()
             }
-            title.text = HtmlCompat.fromHtml(getString(R.string.permission_warning_template,
+            dialogTitle.text = getString(R.string.grant_dialog_title)
+            message.text = HtmlCompat.fromHtml(getString(R.string.permission_warning_template,
                     label, getString(R.string.permission_group_description)))
         }
 

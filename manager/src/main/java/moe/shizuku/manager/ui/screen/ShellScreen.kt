@@ -55,7 +55,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.shizuku.manager.ui.component.StellarAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -530,7 +530,7 @@ fun ShellScreen(bottomPadding: Dp = 0.dp, onBack: (() -> Unit)? = null) {
         if (searching) {
             // The search takes the bar rather than a row of its own: the title says nothing
             // while you are looking for a line, and the space is worth more to the query.
-            TopAppBar(
+            StellarAppBar(
                 title = {
                     OutlinedTextField(
                         value = searchQuery,
@@ -585,7 +585,7 @@ fun ShellScreen(bottomPadding: Dp = 0.dp, onBack: (() -> Unit)? = null) {
                 }
             )
         } else {
-            TopAppBar(
+            StellarAppBar(
                 title = {
                     Column {
                         Text(

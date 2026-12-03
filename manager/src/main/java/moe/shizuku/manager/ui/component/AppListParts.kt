@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -95,7 +96,7 @@ fun AppFilterChip(
             .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick),
         shape = MaterialTheme.shapes.large,
         color = if (selected) {
-            MaterialTheme.colorScheme.secondaryContainer
+            MaterialTheme.colorScheme.inverseSurface
         } else {
             Color.Transparent
         },
@@ -115,14 +116,11 @@ fun AppFilterChip(
         ) {
             AutoSizeText(
                 text = label,
+                color = if (selected) MaterialTheme.colorScheme.inverseOnSurface
+                else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = if (fill) Modifier.weight(1f) else Modifier,
                 style = MaterialTheme.typography.labelLarge,
                 textAlign = TextAlign.Center,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
                 maxLines = 1,
                 fillWidth = fill
             )
@@ -527,9 +525,14 @@ private fun AppIcon(drawable: android.graphics.drawable.Drawable?) {
             runCatching { drawable?.toBitmap(96, 96)?.asImageBitmap() }.getOrNull()
         }
     }
+    // Their app row icon: 48dp, clipped to a 14dp square, which is the one detail that makes
+    // a list of apps read like theirs rather than like a column of bare images.
+    val iconModifier = Modifier
+        .size(48.dp)
+        .clip(RoundedCornerShape(14.dp))
     if (bitmap != null) {
-        Image(bitmap = bitmap!!, contentDescription = null, modifier = Modifier.size(40.dp))
+        Image(bitmap = bitmap!!, contentDescription = null, modifier = iconModifier)
     } else {
-        Spacer(modifier = Modifier.size(40.dp))
+        Spacer(modifier = iconModifier)
     }
 }

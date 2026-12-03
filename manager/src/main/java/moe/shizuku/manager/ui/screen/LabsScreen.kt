@@ -39,7 +39,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.shizuku.manager.ui.component.StellarAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,7 +83,7 @@ private val ActiveDotSize = 10.dp
  * amber on an amber one - and the one thing this dot has to do is mean the same thing on every
  * device. The home screen's Restart button is a fixed blue for the same reason.
  */
-private val ActiveGreen = Color(0xFF34C759)
+private val ActiveGreen = Color(0xFF4CAF50)
 
 /**
  * The things that are gone to rather than lived in.
@@ -183,7 +183,7 @@ fun LabsScreen(bottomPadding: Dp, onOpenDetail: (Detail) -> Unit) {
         .sortedBy { (_, label) -> label.lowercase() }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
+        StellarAppBar(
             title = { Text(stringResource(R.string.tab_labs)) },
             windowInsets = watchTopAppBarInsets(),
         )

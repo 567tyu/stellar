@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="notification">#3F51B5</color>
+    <color name="notification">#8AADF4</color>
 
-    <color name="app_color_light">#3F51B5</color>
-    <color name="app_color_dark">#B1B8DF</color>
+    <color name="app_color_light">#8AADF4</color>
+    <color name="app_color_dark">#7DC4E4</color>
+
+    <color name="ios_red_bg">#FFEBEA</color>
 
     <!--
       The switch widget draws its own card, because it is laid over a wallpaper and inside a

@@ -52,7 +52,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import moe.shizuku.manager.ui.component.StellarAppBar
 import moe.shizuku.manager.ui.component.RefreshBox
 import moe.shizuku.manager.ui.component.TelevisionRefreshButton
 import moe.shizuku.manager.ui.component.WatchSearchField
@@ -364,7 +364,7 @@ fun ManageScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
+        StellarAppBar(
             title = {
                 Text(
                     if (selecting) {
@@ -563,7 +563,7 @@ fun ManageScreen(
                     end = 16.dp,
                     bottom = bottomPadding + if (selecting) 88.dp else 0.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(shown, key = { it.rowKey() }) { pi ->
                     val removed = pi.packageName in removedPackages

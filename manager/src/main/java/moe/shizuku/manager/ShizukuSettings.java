@@ -60,6 +60,9 @@ public class ShizukuSettings {
         /** Whether the floating navigation bar stays visible when a page scrolls. */
         public static final String KEY_ALWAYS_SHOW_NAVIGATION_BAR = "always_show_navigation_bar";
 
+        /** Whether the stellar artwork is drawn behind the app content at 50% opacity. */
+        public static final String KEY_BACKGROUND_IMAGE = "background_image";
+
         /** Whether long lists show the floating button that returns them to the top. */
         public static final String KEY_SHOW_SCROLL_TO_TOP = "show_scroll_to_top";
 
@@ -364,7 +367,7 @@ public class ShizukuSettings {
      * setting unable to turn itself on - the write asked whether it was already enabled.
      */
     public static boolean getStartOnBoot(Context context) {
-        return getPreferences().getBoolean(Keys.KEY_START_ON_BOOT, false);
+        return getPreferences().getBoolean(Keys.KEY_START_ON_BOOT, true);
     }
 
     public static void setStartOnBoot(Context context, boolean enable) {
@@ -404,7 +407,7 @@ public class ShizukuSettings {
     }
     
     public static boolean getWatchdog() {
-        return getPreferences().getBoolean(Keys.KEY_WATCHDOG, false);
+        return getPreferences().getBoolean(Keys.KEY_WATCHDOG, true);
     }
 
     public static boolean isWatchdogRunning() {
@@ -670,7 +673,8 @@ public class ShizukuSettings {
 
     @AppCompatDelegate.NightMode
     public static int getNightMode() {
-        int defValue = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM;
+        // Default to a light appearance; the watch keeps its own dark surface.
+        int defValue = AppCompatDelegate.MODE_NIGHT_NO;
         if (EnvironmentUtils.isWatch()) {
             defValue = AppCompatDelegate.MODE_NIGHT_YES;
         }
@@ -688,6 +692,15 @@ public class ShizukuSettings {
 
     public static void setAlwaysShowNavigationBar(boolean enable) {
         getPreferences().edit().putBoolean(Keys.KEY_ALWAYS_SHOW_NAVIGATION_BAR, enable).apply();
+    }
+
+    /** Whether the stellar artwork sits behind the content at 50% opacity. On by default. */
+    public static boolean getBackgroundImage() {
+        return getPreferences().getBoolean(Keys.KEY_BACKGROUND_IMAGE, true);
+    }
+
+    public static void setBackgroundImage(boolean enable) {
+        getPreferences().edit().putBoolean(Keys.KEY_BACKGROUND_IMAGE, enable).apply();
     }
 
     /**
