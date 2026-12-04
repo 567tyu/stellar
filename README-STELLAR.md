@@ -1,3 +1,7 @@
+> **This repository is frozen.** Development continues in [`567tyu/stellar-next`](https://github.com/567tyu/stellar).
+> The build here still carries the module community (add-module submission and the
+> reviewed server); that line of work is no longer updated.
+
 # stellar
 
 An ADB-only fork of [Shizuku](https://github.com/RikkaApps/Shizuku) (through
