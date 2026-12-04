@@ -13,9 +13,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /** A repository in the community's module index, as the index lists it. */
 @Serializable
@@ -241,6 +245,50 @@ object ModuleCatalog {
 
     suspend fun index(url: String = INDEX_URL): List<ModuleRepo> =
         withContext(Dispatchers.IO) { json.decodeFromString(get(url)) }
+
+    /**
+     * The modules an owner-run community server publishes.
+     *
+     * Anybody can stand the server up (see `部署.py` in the repository), and the app only has to
+     * know its base URL: the server answers with the same shape the index uses, and every entry
+     * still goes through the same `module.prop` check as a search answer, because a server saying
+     * a repository is a module is a claim and not a proof either.
+     */
+    suspend fun communityModules(baseUrl: String): List<ModuleRepo> = withContext(Dispatchers.IO) {
+        val base = baseUrl.trim().trimEnd('/')
+        if (base.isEmpty()) return@withContext emptyList()
+
+        val listed = runCatching {
+            json.decodeFromString<List<ModuleRepo>>(get("$base/api/modules"))
+        }.getOrElse { return@withContext emptyList() }
+
+        listed.chunked(MODULE_CHECKS_AT_ONCE).flatMap { chunk ->
+            coroutineScope {
+                chunk.map { repo -> async { repo.takeIf { isModule(it) } } }.awaitAll()
+            }
+        }.filterNotNull()
+    }
+
+    /** Sends a repository to a community server for review, and returns whether it took it. */
+    suspend fun submitToCommunity(baseUrl: String, fullName: String, name: String, description: String): Boolean =
+        withContext(Dispatchers.IO) {
+            val base = baseUrl.trim().trimEnd('/')
+            if (base.isEmpty()) return@withContext false
+
+            val body = buildJsonObject {
+                put("repo", fullName)
+                put("name", name)
+                put("description", description)
+            }.toString().toRequestBody("application/json".toMediaType())
+
+            runCatching {
+                val request = Request.Builder()
+                    .url("$base/api/modules")
+                    .post(body)
+                    .build()
+                client.newCall(request).execute().use { it.isSuccessful }
+            }.getOrDefault(false)
+        }
 
     /** The releases of [repoFullName], newest first, as GitHub lists them. */
     suspend fun releases(repoFullName: String): List<Release> =

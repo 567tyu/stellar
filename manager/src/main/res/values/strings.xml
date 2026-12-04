@@ -1572,4 +1572,14 @@
 
     <string name="settings_repository">Source repository</string>
     <string name="settings_repository_url" translatable="false">https://github.com/567tyu/stellar</string>
+    <string name="modules_add">Add module</string>
+    <string name="modules_add_title">Add a module to the community</string>
+    <string name="modules_add_server">Community server address</string>
+    <string name="modules_add_repo">Module repository (owner/repository)</string>
+    <string name="modules_add_name">Module name</string>
+    <string name="modules_add_desc">Description</string>
+    <string name="modules_add_submit">Submit for review</string>
+    <string name="modules_add_sent">Submitted, waiting for review</string>
+    <string name="modules_add_failed">Could not send: check the address</string>
+    <string name="modules_add_review_note">An administrator reviews it on the server; it shows up here once approved.</string>
 </resources>

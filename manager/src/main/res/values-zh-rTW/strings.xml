@@ -1475,4 +1475,14 @@
     <string name="install_source_aosp_package_installer">AOSP 套件安裝程式</string>
     <string name="settings_repository">原始碼倉庫</string>
     <string name="settings_repository_url" translatable="false">https://github.com/567tyu/stellar</string>
+    <string name="modules_add">新增模組</string>
+    <string name="modules_add_title">新增模組到社群</string>
+    <string name="modules_add_server">社群伺服器位址</string>
+    <string name="modules_add_repo">模組倉庫（owner/repository）</string>
+    <string name="modules_add_name">模組名稱</string>
+    <string name="modules_add_desc">描述</string>
+    <string name="modules_add_submit">提交審核</string>
+    <string name="modules_add_sent">已提交，等待審核</string>
+    <string name="modules_add_failed">提交失敗，請檢查伺服器位址</string>
+    <string name="modules_add_review_note">提交後由伺服器管理員審核，通過後才會出現在探索列表裡。</string>
 </resources>

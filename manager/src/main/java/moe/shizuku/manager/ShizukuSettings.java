@@ -63,6 +63,9 @@ public class ShizukuSettings {
         /** Whether the stellar artwork is drawn behind the app content at 50% opacity. */
         public static final String KEY_BACKGROUND_IMAGE = "background_image";
 
+        /** Base URL of the module community server someone deploys themselves, blank for none. */
+        public static final String KEY_MODULE_SERVER = "module_server";
+
         /** Whether long lists show the floating button that returns them to the top. */
         public static final String KEY_SHOW_SCROLL_TO_TOP = "show_scroll_to_top";
 
@@ -766,6 +769,16 @@ public class ShizukuSettings {
             return Locale.getDefault();
         }
         return Locale.forLanguageTag(tag);
+    }
+
+    /** The module community server, or an empty string while none is configured. */
+    public static String getModuleServer() {
+        String value = getPreferences().getString(Keys.KEY_MODULE_SERVER, "");
+        return value == null ? "" : value;
+    }
+
+    public static void setModuleServer(String url) {
+        getPreferences().edit().putString(Keys.KEY_MODULE_SERVER, url == null ? "" : url.trim()).apply();
     }
 
     public static int getUpdateMode() {

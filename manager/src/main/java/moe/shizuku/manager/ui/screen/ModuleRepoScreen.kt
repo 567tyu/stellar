@@ -80,6 +80,13 @@ import moe.shizuku.manager.module.ModuleSettings
 import moe.shizuku.manager.module.Release
 import moe.shizuku.manager.ui.component.cardOutline
 import moe.shizuku.manager.utils.CustomTabsHelper
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.LoadingIndicator
+import moe.shizuku.manager.ShizukuSettings
+import moe.shizuku.manager.ui.component.AppAlertDialog
+import moe.shizuku.manager.ui.component.PillButton
+import moe.shizuku.manager.ui.component.PillButtonQuiet
 
 /**
  * Where modules to install are found, drawn the way KernelSU-Next draws its Module Repo screen.
@@ -114,11 +121,27 @@ fun ModuleRepoScreen(
     var releases by remember { mutableStateOf<Map<String, Release?>>(emptyMap()) }
     var installing by remember { mutableStateOf<String?>(null) }
 
+    var submitting by remember { mutableStateOf(false) }
+    var addDialog by remember { mutableStateOf(false) }
+    var serverUrl by remember { mutableStateOf(ShizukuSettings.getModuleServer()) }
+    var submitRepo by remember { mutableStateOf("") }
+    var submitName by remember { mutableStateOf("") }
+    var submitDesc by remember { mutableStateOf("") }
+    var submitResult by remember { mutableStateOf<String?>(null) }
+
     suspend fun load() {
         error = null
         runCatching { ModuleCatalog.modules() }
             .onSuccess { repos = it }
             .onFailure { error = it.message }
+
+        // Whatever the community server lists, merged in after the topic search: the same
+        // repositories may appear twice and only the first one is kept.
+        val server = ShizukuSettings.getModuleServer()
+        if (server.isNotBlank()) {
+            val community = runCatching { ModuleCatalog.communityModules(server) }.getOrDefault(emptyList())
+            repos = ModuleCatalog.mergeModules(repos ?: emptyList(), community)
+        }
     }
 
     LaunchedEffect(Unit) { load() }
@@ -178,6 +201,14 @@ fun ModuleRepoScreen(
                 }
             },
             actions = {
+                // Their top-right action, ours: send a repository to the community server for
+                // review, and point the app at whichever server that is.
+                IconButton(onClick = { addDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Filled.Add,
+                        contentDescription = stringResource(R.string.modules_add)
+                    )
+                }
                 TelevisionRefreshButton(refreshing, refresh)
                 if (searching) {
                     IconButton(onClick = { searching = false; query = "" }) {
@@ -337,6 +368,55 @@ fun ModuleRepoScreen(
             }
         }
     }
+        if (addDialog) {
+            AddModuleDialog(
+                serverUrl = serverUrl,
+                onServerChange = { serverUrl = it },
+                repo = submitRepo,
+                onRepoChange = { submitRepo = it },
+                name = submitName,
+                onNameChange = { submitName = it },
+                description = submitDesc,
+                onDescriptionChange = { submitDesc = it },
+                submitting = submitting,
+                result = submitResult,
+                onSubmit = {
+                    submitting = true
+                    submitResult = null
+                    scope.launch {
+                        // The address is kept even when the submission fails: it is also what
+                        // the list itself is fetched from, and getting it right is worth more
+                        // than the one repository that was turned down.
+                        ShizukuSettings.setModuleServer(serverUrl)
+                        val ok = runCatching {
+                            ModuleCatalog.submitToCommunity(
+                                serverUrl,
+                                submitRepo.trim(),
+                                submitName.trim(),
+                                submitDesc.trim()
+                            )
+                        }.getOrDefault(false)
+
+                        submitting = false
+                        submitResult = if (ok) {
+                            context.getString(R.string.modules_add_sent)
+                        } else {
+                            context.getString(R.string.modules_add_failed)
+                        }
+                        if (ok) {
+                            submitRepo = ""
+                            submitName = ""
+                            submitDesc = ""
+                            load()
+                        }
+                    }
+                },
+                onDismiss = {
+                    addDialog = false
+                    submitResult = null
+                }
+            )
+        }
 }
 
 /**
@@ -602,5 +682,94 @@ private fun RepoSortChoice(label: Int, selected: Boolean, onClick: () -> Unit) {
         text = { Text(stringResource(label)) },
         trailingIcon = { Checkbox(checked = selected, onCheckedChange = null) },
         onClick = onClick
+    )
+}
+
+/**
+ * The add action: where the community server lives, and what to put in front of it.
+ *
+ * The server is the one `部署.py` starts; its address is kept here so the list can be fetched
+ * without opening this dialog again, and the submission carries only the repository, because the
+ * server holds the review and answers with the modules it has approved.
+ */
+@Composable
+private fun AddModuleDialog(
+    serverUrl: String,
+    onServerChange: (String) -> Unit,
+    repo: String,
+    onRepoChange: (String) -> Unit,
+    name: String,
+    onNameChange: (String) -> Unit,
+    description: String,
+    onDescriptionChange: (String) -> Unit,
+    submitting: Boolean,
+    result: String?,
+    onSubmit: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AppAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.modules_add_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = serverUrl,
+                    onValueChange = onServerChange,
+                    label = { Text(stringResource(R.string.modules_add_server)) },
+                    placeholder = { Text("http://192.168.1.20:8000") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = repo,
+                    onValueChange = onRepoChange,
+                    label = { Text(stringResource(R.string.modules_add_repo)) },
+                    placeholder = { Text("owner/repository") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = onNameChange,
+                    label = { Text(stringResource(R.string.modules_add_name)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = onDescriptionChange,
+                    label = { Text(stringResource(R.string.modules_add_desc)) },
+                    maxLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (result != null) {
+                    Text(
+                        text = result,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.modules_add_review_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            PillButton(
+                enabled = !submitting && serverUrl.isNotBlank() && repo.isNotBlank(),
+                onClick = onSubmit
+            ) {
+                if (submitting) {
+                    LoadingIndicator(modifier = Modifier.size(18.dp))
+                } else {
+                    Text(stringResource(R.string.modules_add_submit))
+                }
+            }
+        },
+        dismissButton = {
+            PillButtonQuiet(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        }
     )
 }

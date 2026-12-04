@@ -14,6 +14,20 @@ Material 3 interface built to match the look of the Zayu mask manager (SukiSU Ul
   choice, deny/allow.
 - Palette generated from the `#FF9CA8` seed; shapes 8/12/18/24/32dp.
 
+## Module community
+
+The discovery page reads local modules plus whatever an optional community server serves. To run
+one:
+
+```bash
+python3 部署.py
+```
+
+It starts a stdlib-only HTTP service (no pip, no database server), prints the address to paste into
+**Modules → +** and the `/admin?token=...` page where submissions are approved or rejected.
+Approved entries appear in `GET /api/modules` and therefore in the app. Details in
+`module-community/README.md`.
+
 ## Build
 
 ```bash
